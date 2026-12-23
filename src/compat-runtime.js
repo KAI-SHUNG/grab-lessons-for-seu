@@ -1,5 +1,7 @@
   // Embedded inside the userscript, after the retained v3 UI definitions.
   let searching = false;
+  let autoStartArmedOnLoad = false;
+  let pageUnloading = false;
   let runController = null;
   let runPromise = null;
   let attachedSocket = null;
@@ -28,6 +30,13 @@
     const shown = (grablessonsVue.menuData?.menuList || []).map(item => item.teachingClassType);
     return allowed.filter(type => shown.includes(type));
   }
+  function authHeaderReady() {
+    const authKey = window.axiosKey || 'Authorization';
+    return Boolean(window.axios.defaults.headers[authKey] || window.axios.defaults.headers.common?.[authKey]);
+  }
+  function courseValues() {
+    return enrollDict instanceof Map ? [...enrollDict.values()] : Object.values(enrollDict);
+  }
   function attachSocket() {
     const socket = grablessonsVue.sock;
     if (!socket || socket === attachedSocket) return;
@@ -49,6 +58,7 @@
     for (const mode of ['sync', 'async']) {
       for (const kind of ['single', 'group']) settings.interval[mode][kind] = core.intervalMs(settings.interval[mode][kind], kind === 'group');
     }
+    settings.autoStartNextLogin = Boolean(settings.autoStartNextLogin);
     settings.mode.groupSize = core.groupSize(settings.mode.groupSize);
     settings.search.pageSize = clamp(settings.search.pageSize, 10, 100, 20);
     settings.search.pageDelay = clamp(settings.search.pageDelay, 100, 60000, 500);
@@ -107,6 +117,7 @@
         merge(settings, raw.settings);
       }
       normalizeSettings();
+      autoStartArmedOnLoad = Boolean(settings.autoStartNextLogin);
       let restoreCodes = [];
       if (raw?.enrollDict && typeof raw.enrollDict === 'object') {
         for (const [code, saved] of Object.entries(raw.enrollDict)) {
@@ -124,6 +135,7 @@
       attachSocket();
       const watch = setInterval(attachSocket, 500);
       window.addEventListener('pagehide', () => {
+        pageUnloading = true;
         clearInterval(watch);
         runController?.abort();
         for (const controller of controllers) controller.abort();
@@ -133,15 +145,68 @@
       methods.updateUIState();
       const input = document.getElementById('input-box');
       input.value = core.parseCodes([settings.savedCourseCodes || '', ...restoreCodes].join(' ')).join(' ');
+      if (autoStartArmedOnLoad && input.value) {
+        const readyDeadline = Date.now() + 8000;
+        while (autoStartArmedOnLoad && !pageUnloading && Date.now() < readyDeadline && (!availableTypes().length || !grablessonsVue.currentCampus?.code || !authHeaderReady())) {
+          await core.delay(200);
+        }
+      }
       // Restored course credentials always come from the current session.
-      if (input.value) await methods.resolveCodes(input.value, true);
+      if (input.value && !pageUnloading) await methods.resolveCodes(input.value, true);
+      if (pageUnloading) return;
       methods.saveData();
       if (!settings.announcement.hasRead) Components.showAnnouncement();
+      if (autoStartArmedOnLoad && !pageUnloading) {
+        autoStartArmedOnLoad = false;
+        settings.autoStartNextLogin = false;
+        methods.saveData();
+        methods.updateUIState();
+        const readyCourses = courseValues().filter(
+          c => c.courseBatch === batchId() && c.secretVal && !core.pending(c.status) && !['cancelled', 'success'].includes(c.status)
+        );
+        if (readyCourses.length) {
+          tip({ type: 'success', message: `已按预约自动开始抢课（共 ${readyCourses.length} 门）`, duration: 3000 });
+          void methods.enroll();
+        } else {
+          tip({ type: 'warning', message: '已触发下次登录自动抢课，但当前轮次暂无可提交的课程', duration: 4000 });
+        }
+      }
     },
     saveData() {
       normalizeSettings();
       try { localStorage.setItem('july', JSON.stringify(core.serializable(enrollDict, settings))); }
       catch { tip({ type: 'warning', message: '本地设置未能保存，请勿在结果未明时刷新重试', duration: 3000 }); }
+    },
+    toggleAutoStartNextLogin() {
+      if (autoStartArmedOnLoad) {
+        autoStartArmedOnLoad = false;
+        settings.autoStartNextLogin = false;
+        methods.saveData();
+        methods.updateUIState();
+        tip({ type: 'info', message: '已取消本次自动抢课', duration: 2000 });
+        return;
+      }
+      settings.autoStartNextLogin = !settings.autoStartNextLogin;
+      if (settings.autoStartNextLogin && !searching) {
+        const inputCodes = core.parseCodes(document.getElementById('input-box')?.value || '').join(' ');
+        if (inputCodes) {
+          settings.savedCourseCodes = core.parseCodes([settings.savedCourseCodes || '', inputCodes].join(' ')).join(' ');
+        }
+      }
+      methods.saveData();
+      methods.updateUIState();
+      if (settings.autoStartNextLogin) {
+        const hasPending = courseValues().some(c => c.courseBatch === batchId()) || Boolean(settings.savedCourseCodes);
+        tip({
+          type: hasPending ? 'success' : 'warning',
+          message: hasPending
+            ? '已开启：下次登录后将自动开始抢课'
+            : '已开启下次登录自动抢课（当前暂无待选课程，请记得添加）',
+          duration: 3000,
+        });
+      } else {
+        tip({ type: 'info', message: '已取消下次登录自动抢课', duration: 2000 });
+      }
     },
     togglePanel() {
       const panel = document.getElementById('panel');
@@ -171,6 +236,20 @@
         stop.disabled = searching;
         stop.className = `el-button el-button--${isRunning ? 'danger' : 'info'} el-button--small is-round`;
         stop.textContent = shouldStop ? '正在停止' : isRunning ? '停止抢课' : '扩展设置';
+      }
+      const autoStart = document.getElementById('seu-auto-start-button');
+      if (autoStart) {
+        autoStart.disabled = false;
+        if (autoStartArmedOnLoad) {
+          autoStart.className = 'el-button el-button--warning el-button--small is-round';
+          autoStart.textContent = '即将自动抢课（点击取消）';
+        } else if (settings.autoStartNextLogin) {
+          autoStart.className = 'el-button el-button--success el-button--small is-round';
+          autoStart.textContent = '已预约下次自动抢（点击取消）';
+        } else {
+          autoStart.className = 'el-button el-button--default el-button--small is-round';
+          autoStart.textContent = '下次登录后自动抢课';
+        }
       }
     },
     async enter(event) {
