@@ -37,6 +37,7 @@ let output = `// ==UserScript==
   let enrollDict = new Map();
   const defaultSettings = {
     savedCourseCodes: '',
+    autoStartNextLogin: false,
     mode: {isAsync: false, isCyclic: true, isGrouped: false, groupSize: 3, cycleCount: -1, enableSearch: true},
     interval: {sync: {single: 300, group: 1000}, async: {single: 350, group: 1000}},
     search: {pageSize: 20, pageDelay: 500}, announcement: {hasRead: false}

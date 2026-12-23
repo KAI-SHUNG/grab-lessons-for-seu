@@ -83,114 +83,167 @@
             `,
           },
           children: [
-            self.createNode({ tagName: "hr" }),
-            self.createNode({
-              tagName: "h1",
-              text: "东大抢课脚本",
-              obj: {
-                style: "color: #c7e6e6; text-align: center",
-              },
-            }),
-            self.createNode({ tagName: "hr" }),
-            self.createNode({
-              tagName: "input",
-              obj: {
-                id: "seu-input-box",
-                class: "el-input__inner",
-                style: `
-                  width: 96%;
-                  margin-left: 2%;
-                  height: 30px
-                `,
-                placeholder: "输入课程代码(不区分大小写)，按回车确定",
-              },
-              ev: {
-                keydown: methods.enter,
-              },
-            }),
-            self.createNode({
-              tagName: "div",
-              obj: {
-                id: "seu-list-wrap",
-                style: `
-                  overflow: auto;
-                  margin: 10px;
-                  border:1px solid white;
-                  height: 75%
-                `,
-              },
-            }),
-            self.createNode({
-              tagName: "button",
-              obj: {
-                id: "seu-enroll-button",
-                class: "el-button el-button--primary el-button--small is-round",
-                style: `
-                  margin: 20px;
-                  position: absolute;
-                  right:50%;
-                  bottom:5%
-                `,
-              },
-              text: "一键抢课",
-              ev: {
-                click: async () => {
-                  if (shouldStop) {
-                    tip({
-                      type: "error",
-                      message: "请稍候，正在终止上一个抢课进程",
-                      duration: 1000,
-                    });
-                    return;
-                  }
-                  if (isRunning) {
-                    return;
-                  }
-                  isRunning = true;
-                  methods.updateUIState();
-                  methods.enroll();
-                },
-              },
-            }),
-            self.createNode({
-              tagName: "button",
-              obj: {
-                id: "seu-settings-stop-button",
-                class: `el-button el-button--${
-                  isRunning ? "danger" : "info"
-                } el-button--small is-round`,
-                style: `
-                  margin: 20px;
-                  position: absolute;
-                  right:20%;
-                  bottom:5%
-                `,
-              },
-              text: isRunning ? "停止抢课" : "更多设置",
-              ev: {
-                click: async () => {
-                  if (isRunning) {
-                    await methods.stopEnrolling();
-                  } else {
-                    document.getElementById("seu-mask").style.display = "block";
-                    self.updatePopup(settings.mode.enableSearch, settings);
-                  }
-                },
-              },
-            }),
             self.createNode({
               tagName: "div",
               obj: {
                 style: `
-                      margin: 20px;
-                      position: absolute;
-                      right:2%;
-                      bottom:1%;
-                      color: white;
-                      float: right
-                  `,
+                  display: flex;
+                  flex-direction: column;
+                  height: 100%;
+                  box-sizing: border-box;
+                `,
               },
-              text: "ver" + version.join("."),
+              children: [
+                self.createNode({ tagName: "hr", obj: { style: "width: 100%; flex-shrink: 0;" } }),
+                self.createNode({
+                  tagName: "h1",
+                  text: "东大抢课脚本",
+                  obj: {
+                    style: "color: #c7e6e6; text-align: center; flex-shrink: 0;",
+                  },
+                }),
+                self.createNode({ tagName: "hr", obj: { style: "width: 100%; flex-shrink: 0;" } }),
+                self.createNode({
+                  tagName: "input",
+                  obj: {
+                    id: "seu-input-box",
+                    class: "el-input__inner",
+                    style: `
+                      width: 96%;
+                      margin-left: 2%;
+                      height: 30px;
+                      flex-shrink: 0;
+                    `,
+                    placeholder: "输入课程代码(不区分大小写)，按回车确定",
+                  },
+                  ev: {
+                    keydown: methods.enter,
+                  },
+                }),
+                self.createNode({
+                  tagName: "div",
+                  obj: {
+                    id: "seu-list-wrap",
+                    style: `
+                      flex: 1;
+                      min-height: 0;
+                      overflow: auto;
+                      margin: 10px;
+                      border: 1px solid white;
+                    `,
+                  },
+                }),
+                self.createNode({
+                  tagName: "div",
+                  obj: {
+                    style: `
+                      padding: 4px 12px 10px;
+                      flex-shrink: 0;
+                    `,
+                  },
+                  children: [
+                    self.createNode({
+                      tagName: "div",
+                      obj: {
+                        style: `
+                          display: flex;
+                          justify-content: center;
+                          gap: 12px;
+                          margin-bottom: 8px;
+                        `,
+                      },
+                      children: [
+                        self.createNode({
+                          tagName: "button",
+                          obj: {
+                            id: "seu-enroll-button",
+                            type: "button",
+                            class: "el-button el-button--primary el-button--small is-round",
+                            style: "margin: 0;",
+                          },
+                          text: "一键抢课",
+                          ev: {
+                            click: async () => {
+                              if (shouldStop) {
+                                tip({
+                                  type: "error",
+                                  message: "请稍候，正在终止上一个抢课进程",
+                                  duration: 1000,
+                                });
+                                return;
+                              }
+                              if (isRunning) {
+                                return;
+                              }
+                              isRunning = true;
+                              methods.updateUIState();
+                              methods.enroll();
+                            },
+                          },
+                        }),
+                        self.createNode({
+                          tagName: "button",
+                          obj: {
+                            id: "seu-settings-stop-button",
+                            type: "button",
+                            class: `el-button el-button--${
+                              isRunning ? "danger" : "info"
+                            } el-button--small is-round`,
+                            style: "margin: 0;",
+                          },
+                          text: isRunning ? "停止抢课" : "更多设置",
+                          ev: {
+                            click: async () => {
+                              if (isRunning) {
+                                await methods.stopEnrolling();
+                              } else {
+                                document.getElementById("seu-mask").style.display = "block";
+                                self.updatePopup(settings.mode.enableSearch, settings);
+                              }
+                            },
+                          },
+                        }),
+                      ],
+                    }),
+                    self.createNode({
+                      tagName: "div",
+                      obj: {
+                        style: `
+                          display: flex;
+                          justify-content: center;
+                          margin-bottom: 6px;
+                        `,
+                      },
+                      children: [
+                        self.createNode({
+                          tagName: "button",
+                          obj: {
+                            id: "seu-auto-start-button",
+                            type: "button",
+                            class: "el-button el-button--default el-button--small is-round",
+                            style: "margin: 0;",
+                          },
+                          text: "下次登录后自动抢课",
+                          ev: {
+                            click: () => methods.toggleAutoStartNextLogin(),
+                          },
+                        }),
+                      ],
+                    }),
+                    self.createNode({
+                      tagName: "div",
+                      obj: {
+                        style: `
+                          text-align: right;
+                          color: white;
+                          font-size: 12px;
+                        `,
+                      },
+                      text: "ver" + version.join("."),
+                    }),
+                  ],
+                }),
+              ],
             }),
           ],
         })
@@ -600,6 +653,7 @@
         "设置",
         mainSettings.node,
         () => {
+          mainSettings.tempSettings.autoStartNextLogin = settings.autoStartNextLogin;
           Object.assign(settings, mainSettings.tempSettings);
           methods.saveData();
           tip({
@@ -618,6 +672,7 @@
                 () => {
                   mainSettings.tempSettings.mode.groupSize = searchSettings.tempSettings.mode.groupSize;
                   mainSettings.tempSettings.search = searchSettings.tempSettings.search;
+                  mainSettings.tempSettings.autoStartNextLogin = settings.autoStartNextLogin;
                   Object.assign(settings, JSON.parse(JSON.stringify(mainSettings.tempSettings)));
                   methods.saveData();
                   tip({

@@ -369,3 +369,44 @@ test('待选列表支持拖动排序，持久化并在提交时按调整后的�
     assert.deepEqual(submitted, ['fixture-class-b', 'fixture-class']);
   } finally { reloaded?.dom.window.close(); f.dom.window.close(); }
 });
+
+test('预约下次登录后自动开始抢课：一次性触发并在无课时提示复位', async () => {
+  const f1 = await fixture('mobile', JSON.stringify({ settings: { mode: { isCyclic: false }, interval: { sync: { single: 1 } }, announcement: { hasRead: true } } }));
+  let f2, f3, fEmpty;
+  try {
+    f1.w.document.querySelector('.add-course-button').click();
+    const btn1 = f1.w.document.getElementById('seu-auto-start-button');
+    assert.equal(btn1.textContent, '下次登录后自动抢课');
+    btn1.click();
+    assert.equal(btn1.textContent, '已预约下次自动抢（点击取消）');
+    assert.equal(JSON.parse(f1.w.localStorage.getItem('july')).settings.autoStartNextLogin, true);
+    assert.equal(f1.calls.filter(c => c.path.endsWith('/clazz/add')).length, 0);
+
+    // Next login: auto-resolves secretVal and auto-enrolls once
+    const stored = f1.w.localStorage.getItem('july');
+    f2 = await fixture('mobile', stored);
+    await sleep(60);
+    assert.equal(f2.calls.filter(c => c.path.endsWith('/clazz/add')).length, 1);
+    assert.equal(JSON.parse(f2.w.localStorage.getItem('july')).settings.autoStartNextLogin, false);
+    assert.equal(f2.w.document.getElementById('seu-auto-start-button').textContent, '下次登录后自动抢课');
+
+    // Subsequent login without re-arming stays idle
+    const afterDone = JSON.parse(stored);
+    afterDone.settings.autoStartNextLogin = false;
+    f3 = await fixture('mobile', JSON.stringify(afterDone));
+    await sleep(60);
+    assert.equal(f3.calls.filter(c => c.path.endsWith('/clazz/add')).length, 0);
+
+    // Armed with empty course list resets flag and warns
+    fEmpty = await fixture('mobile', JSON.stringify({ settings: { autoStartNextLogin: true, announcement: { hasRead: true } } }));
+    await sleep(40);
+    assert.equal(fEmpty.calls.filter(c => c.path.endsWith('/clazz/add')).length, 0);
+    assert.equal(JSON.parse(fEmpty.w.localStorage.getItem('july')).settings.autoStartNextLogin, false);
+    assert.ok(fEmpty.messages.some(m => /暂无可提交的课程/.test(m.message)));
+  } finally {
+    fEmpty?.dom.window.close();
+    f3?.dom.window.close();
+    f2?.dom.window.close();
+    f1.dom.window.close();
+  }
+});
