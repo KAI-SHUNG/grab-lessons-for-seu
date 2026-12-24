@@ -12,7 +12,7 @@ let output = `// ==UserScript==
 // @name        东南大学选课助手
 // @namespace   http://tampermonkey.net/
 // @version     ${release}
-// @description 批量添加课程，按间隔提交，跟踪队列最终结果
+// @description 批量添加课程，支持拖动排序与下次登录自动抢课，按间隔提交，跟踪队列最终结果
 // @author      ${author}
 // @license     MIT
 // @match       https://newxk.urp.seu.edu.cn/xsxk/elective/grablessons*
@@ -40,7 +40,7 @@ let output = `// ==UserScript==
     autoStartNextLogin: false,
     mode: {isAsync: false, isCyclic: true, isGrouped: false, groupSize: 3, cycleCount: -1, enableSearch: true},
     interval: {sync: {single: 300, group: 1000}, async: {single: 350, group: 1000}},
-    search: {pageSize: 20, pageDelay: 500}, announcement: {hasRead: false}
+    search: {pageSize: 60, pageDelay: 100}, announcement: {hasRead: false}
   };
   let settings = JSON.parse(JSON.stringify(defaultSettings));
   const Components = {};

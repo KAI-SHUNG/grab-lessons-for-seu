@@ -159,9 +159,9 @@ test('设置切换后仍可保存同步和异步单个间隔 1 毫秒，更多�
   const f = await fixture();
   let restored;
   try {
-    assert.match(script, /\/\/ @version\s+3\.5\.1\s/);
+    assert.match(script, /\/\/ @version\s+3\.5\.4\s/);
     assert.match(script, /\/\/ @author\s+july, nada\s/);
-    assert.match(f.w.document.getElementById('seu-panel').textContent, /ver3\.5\.1/);
+    assert.match(f.w.document.getElementById('seu-panel').textContent, /ver3\.5\.4/);
     f.w.document.getElementById('seu-settings-stop-button').click();
     await sleep(5);
     const main = f.w.document.querySelector('.seu-temp');
@@ -253,7 +253,8 @@ test('恢复原版默认间隔，已有自定义间隔不被覆盖', async () =>
   try {
     const defaults = JSON.parse(fresh.w.localStorage.getItem('july')).settings;
     assert.deepEqual(defaults.interval, { sync: { single: 300, group: 1000 }, async: { single: 350, group: 1000 } });
-    assert.equal(defaults.search.pageDelay, 500);
+    assert.equal(defaults.search.pageSize, 60);
+    assert.equal(defaults.search.pageDelay, 100);
     restored = await fixture('mobile', JSON.stringify({settings:{interval:{sync:{single:777}},search:{pageDelay:200},announcement:{hasRead:true}}}));
     const saved = JSON.parse(restored.w.localStorage.getItem('july')).settings;
     assert.equal(saved.interval.sync.single, 777);assert.equal(saved.search.pageDelay, 200);

@@ -61,8 +61,8 @@
     }
     settings.autoStartNextLogin = Boolean(settings.autoStartNextLogin);
     settings.mode.groupSize = core.groupSize(settings.mode.groupSize);
-    settings.search.pageSize = clamp(settings.search.pageSize, 10, 100, 20);
-    settings.search.pageDelay = clamp(settings.search.pageDelay, 100, 60000, 500);
+    settings.search.pageSize = clamp(settings.search.pageSize, 10, 100, 60);
+    settings.search.pageDelay = clamp(settings.search.pageDelay, 100, 60000, 100);
     settings.mode.cycleCount = clamp(settings.mode.cycleCount, -1, 10000, -1) || 1;
   }
   async function post(path, data, { json = false, batch = batchId() } = {}) {
